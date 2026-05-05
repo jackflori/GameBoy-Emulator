@@ -1,1 +1,1 @@
-# GameBoy-Emulator
+# GameBoy Emulator
