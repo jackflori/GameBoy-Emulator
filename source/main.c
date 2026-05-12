@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdbool.h>
 #include "mmu.h"
 #include "cpu.h"
 
@@ -17,13 +18,19 @@ int main(int argc, char *argv[]) {
 
     CPU cpu;
     cpuInit(&cpu);
-    while (1) {
-        int cycles = cpuStep(&cpu, &mmu); // retrieve, decode, and execute one instruction
+    while (true) { 
+        int cycles;
+        if (cpu.halted) {
+            cycles = 4;
+        }
+        else {
+            cycles = cpuStep(&cpu, &mmu); // retrieve, decode, and execute one instruction
+        }
         // ppuStep(&ppu, cycles);
         // timerStep(&timer, cycles);
         // handleInterrupts(&cpu, &mmu);
         // if vblank: render frame, check for input
-    }
 
     return 0;
+    }
 }

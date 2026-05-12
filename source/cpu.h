@@ -14,7 +14,7 @@ typedef struct cpu CPU;
 struct cpu {
     // general purpose registers
     uint8_t a;
-    uint8_t f;
+    uint8_t f; // flags
 
     uint8_t b;
     uint8_t c;
