@@ -24,6 +24,13 @@ void cpuInit(CPU *cpu) {
     cpu->ime = false;
 }
 
+// cpuStep() helper functions
+uint16_t makeU16(uint8_t b1, uint8_t b2) {
+    uint16_t high = b1 << 8;
+    uint16_t low = b2;
+    return high | low;
+}
+
 int cpuStep(CPU *cpu, MMU *mmu) {
     uint8_t opcode = mmuRead(mmu, cpu->pc++);
 
@@ -216,60 +223,147 @@ int cpuStep(CPU *cpu, MMU *mmu) {
 
         // LD [HL], r8
         case 0x70: // LD [HL], B
-            
+            mmuWrite(mmu, makeU16(cpu->h, cpu->l), cpu->b);
+            return 8;
+        case 0x71: // LD [HL], C
+            mmuWrite(mmu, makeU16(cpu->h, cpu->l), cpu->c);
+            return 8;
+        case 0x72: // LD [HL], D
+            mmuWrite(mmu, makeU16(cpu->h, cpu->l), cpu->d);
+            return 8;
+        case 0x73: // LD [HL], E
+            mmuWrite(mmu, makeU16(cpu->h, cpu->l), cpu->e);
+            return 8;
+        case 0x74: // LD [HL], H
+            mmuWrite(mmu, makeU16(cpu->h, cpu->l), cpu->h);
+            return 8;
+        case 0x75: // LD [HL], L
+            mmuWrite(mmu, makeU16(cpu->h, cpu->l), cpu->l);
+            return 8;
+        case 0x77: // LD [HL], A
+            mmuWrite(mmu, makeU16(cpu->h, cpu->l), cpu->a);
+            return 8;
 
-        // LD [HL], n8
-
+        case 0x36: // LD [HL], n8
+            mmuWrite(mmu, makeU16(cpu->h, cpu->l), mmuRead(mmu, cpu->pc++));
+            return 12;
 
         // LD r8, [HL]
-
+        case 0x46: // LD B, [HL]
+            cpu->b = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            return 8;
+        case 0x56: // LD D, [HL]
+            cpu->d = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            return 8;
+        case 0x66: // LD H, [HL]
+            cpu->h = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            return 8;
+        case 0x4E: // LD C, [HL]
+            cpu->c = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            return 8;
+        case 0x5E: // LD E, [HL]
+            cpu->e = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            return 8;
+        case 0x6E: // LD L, [HL]
+            cpu->l = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            return 8;
+        case 0x7E: // LD A, [HL]
+            cpu->a = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            return 8;
 
         // LD [r16], A
+        case 0x02: // LD [BC], A
+            mmuWrite(mmu, makeU16(cpu->b, cpu->c), cpu->a);
+            return 8;
+        case 0x12: // LD [DE], A
+            mmuWrite(mmu, makeU16(cpu->d, cpu->e), cpu->a);
+            return 8;
 
+        case 0xEA: // LD [n16], A
+            mmuWrite(mmu, makeU16(mmuRead(mmu, cpu->pc+1), mmuRead(mmu, cpu->pc)), cpu->a);
+            cpu->pc += 2;
+            return 16;
 
-        // LD [n16], A
+        case 0xE0: // LDH [0xFF00|n8], A
+            mmuWrite(mmu, makeU16(0xFF, mmuRead(mmu, cpu->pc++)), cpu->a);
+            return 12;
 
-
-        // LDH [0xFF00|n8], A
-
-
-        // LDH [0xFF00+C], A
-
+        case 0xE2: // LDH [0xFF00+C], A
+            mmuWrite(mmu, makeU16(0xFF, cpu->c), cpu->a);
+            return 8;
 
         // LD A, [r16]
+        case 0x0A: // LD A, [BC]
+            cpu->a = mmuRead(mmu, makeU16(cpu->b, cpu->c));
+            return 8;
+        case 0x1A: // LD A, [DE]
+            cpu->a = mmuRead(mmu, makeU16(cpu->d, cpu->e));
+            return 8;
 
+        case 0xFA: // LD A, [n16]
+            cpu->a = mmuRead(mmu, makeU16(mmuRead(mmu, cpu->pc+1), mmuRead(mmu, cpu->pc)));
+            cpu->pc += 2;
+            return 16;
 
-        // LD A, [n16]
+        case 0xF0: // LDH A, [0xFF00|n8]
+            cpu->a = mmuRead(mmu, makeU16(0xFF, mmuRead(mmu, cpu->pc++)));
+            return 12;
 
+        case 0xF2: // LDH A, [0xFF00+C]
+            cpu->a = mmuRead(mmu, makeU16(0xFF, cpu->c));
+            return 8;
 
-        // LDH A, [0xFF00|n8]
+        case 0x22: // LD [HL+], A
+            mmuWrite(mmu, makeU16(cpu->h, cpu->l), cpu->a);
+            cpu->l++;
+            if (cpu->l == 0) // carry over
+                cpu->h++;
+            return 8;
 
+        case 0x32: // LD [HL-], A
+            mmuWrite(mmu, makeU16(cpu->h, cpu->l), cpu->a);
+            cpu->l--;
+            if (cpu->l == 0xFF) // carry over
+                cpu->h--;
+            return 8;
 
-        // LDH A, [0xFF00+C]
+        case 0x3A: // LD A, [HL-]
+            cpu->a = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            cpu->l--;
+            if (cpu->l == 0xFF) // carry over
+                cpu->h--;
+            return 8;
 
+        case 0x2A: // LD A, [HL+]
+            cpu->a = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            cpu->l++;
+            if (cpu->l == 0) // carry over
+                cpu->h++;
+            return 8;
 
-        // LD [HL+], A
+        case 0x31: // LD SP, n16
+            cpu->sp = makeU16(mmuRead(mmu, cpu->pc+1), mmuRead(mmu, cpu->pc));
+            cpu->pc += 2;
+            return 12;
 
+        case 0x08: { // LD [n16], SP
+            uint16_t addr = makeU16(mmuRead(mmu, cpu->pc+1), mmuRead(mmu, cpu->pc));
+            mmuWrite(mmu, addr, cpu->sp & 0xFF);
+            mmuWrite(mmu, addr+1, (cpu->sp >> 8) & 0xFF);
+            cpu->pc += 2;
+            return 20;
+        }
 
-        // LD [HL-], A
+        case 0xF8: { // LD HL, SP+e8
+            uint16_t res = cpu->sp + (int8_t)mmuRead(mmu, cpu->pc++);
+            cpu->h = (res >> 8) & 0xFF;
+            cpu->l = res & 0xFF;
+            return 12;
+        }
 
-
-        // LD A, [HL-]
-
-
-        // LD A, [HL+]
-
-
-        // LD SP, n16
-
-
-        // LD [n16], SP
-
-
-        // LD HL, SP+e8
-
-
-        // LD SP, HL
+        case 0xF9: // LD SP, HL
+            cpu->sp = makeU16(cpu->h, cpu->l);
+            return 8;
 
         default:
             fprintf(stderr, "Unknown opcode: 0x%02X at PC: 0x%04X\n", opcode, cpu->pc - 1);
