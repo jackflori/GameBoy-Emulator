@@ -355,15 +355,556 @@ int cpuStep(CPU *cpu, MMU *mmu) {
         }
 
         case 0xF8: { // LD HL, SP+e8
-            uint16_t res = cpu->sp + (int8_t)mmuRead(mmu, cpu->pc++);
+            int8_t e8 = (int8_t)mmuRead(mmu, cpu->pc++);
+            uint16_t res = cpu->sp + e8;
             cpu->h = (res >> 8) & 0xFF;
             cpu->l = res & 0xFF;
+
+            // flags (low-byte addition)
+            cpu->f = 0;
+            uint16_t lowFour = (cpu->sp & 0xF) + (e8 & 0xF);
+            if (lowFour > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            uint16_t lowByte = (cpu->sp & 0xFF) + (e8 & 0xFF);
+            if (lowByte > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
             return 12;
         }
 
         case 0xF9: // LD SP, HL
             cpu->sp = makeU16(cpu->h, cpu->l);
             return 8;
+
+        case 0xE9: // JP HL
+            cpu->pc = makeU16(cpu->h, cpu->l);
+            return 4;
+
+        case 0xC3: { // JP n16
+            uint8_t lowByte = mmuRead(mmu, cpu->pc++);
+            uint8_t highByte = mmuRead(mmu, cpu->pc++);
+            cpu->pc = makeU16(highByte, lowByte);
+            return 16;
+        }
+
+        // JP cc, n16
+        case 0xC2: { // JP NZ, n16
+            uint8_t lowByte = mmuRead(mmu, cpu->pc++);
+            uint8_t highByte = mmuRead(mmu, cpu->pc++);
+            if (!(cpu->f & Z_FLAG)) {
+                cpu->pc = makeU16(highByte, lowByte);
+                return 16;
+            }
+            return 12;
+        }
+        case 0xCA: { // JP Z, n16
+            uint8_t lowByte = mmuRead(mmu, cpu->pc++);
+            uint8_t highByte = mmuRead(mmu, cpu->pc++);
+            if (cpu->f & Z_FLAG) {
+                cpu->pc = makeU16(highByte, lowByte);
+                return 16;
+            }
+            return 12;
+        }
+        case 0xD2: { // JP NC, n16
+            uint8_t lowByte = mmuRead(mmu, cpu->pc++);
+            uint8_t highByte = mmuRead(mmu, cpu->pc++);
+            if (!(cpu->f & C_FLAG)) {
+                cpu->pc = makeU16(highByte, lowByte);
+                return 16;
+            }
+            return 12;
+        }
+        case 0xDA: { // JP C, n16
+            uint8_t lowByte = mmuRead(mmu, cpu->pc++);
+            uint8_t highByte = mmuRead(mmu, cpu->pc++);
+            if (cpu->f & C_FLAG) {
+                cpu->pc = makeU16(highByte, lowByte);
+                return 16;
+            }
+            return 12;
+        }
+
+        case 0x18: // JR e8
+            cpu->pc += (int8_t)mmuRead(mmu, cpu->pc) + 1;
+            return 12;
+
+        // JR cc, e8
+        case 0x20: // JR NZ, e8
+            if (!(cpu->f & Z_FLAG)) {
+                cpu->pc += (int8_t)mmuRead(mmu, cpu->pc) + 1;
+                return 12;
+            }
+            cpu->pc++;
+            return 8;
+        case 0x28: // JR Z, e8
+            if (cpu->f & Z_FLAG) {
+                cpu->pc += (int8_t)mmuRead(mmu, cpu->pc) + 1;
+                return 12;
+            }
+            cpu->pc++;
+            return 8;
+        case 0x30: // JR NC, e8
+            if (!(cpu->f & C_FLAG)) {
+                cpu->pc += (int8_t)mmuRead(mmu, cpu->pc) + 1;
+                return 12;
+            }
+            cpu->pc++;
+            return 8;
+        case 0x38: // JR C, e8
+            if (cpu->f & C_FLAG) {
+                cpu->pc += (int8_t)mmuRead(mmu, cpu->pc) + 1;
+                return 12;
+            }
+            cpu->pc++;
+            return 8;
+            
+        case 0xCD: { // CALL [n16]
+            uint8_t lowByte = mmuRead(mmu, cpu->pc++);
+            uint8_t highByte = mmuRead(mmu, cpu->pc++);
+
+            // save current position before the jump
+            mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
+            mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
+
+            cpu->pc = makeU16(highByte, lowByte);
+            return 24;
+        }
+
+        // CALL cc [n16]
+        case 0xC4: { // CALL NZ [n16]
+            uint8_t lowByte = mmuRead(mmu, cpu->pc++);
+            uint8_t highByte = mmuRead(mmu, cpu->pc++);
+
+            if (!(cpu->f & Z_FLAG)) {
+                // save current position before the jump
+                mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
+                mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
+
+                cpu->pc = makeU16(highByte, lowByte);
+                return 24;
+            }
+            return 12;
+        }
+        case 0xCC: { // CALL Z [n16]
+            uint8_t lowByte = mmuRead(mmu, cpu->pc++);
+            uint8_t highByte = mmuRead(mmu, cpu->pc++);
+
+            if (cpu->f & Z_FLAG) {
+                // save current position before the jump
+                mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
+                mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
+
+                cpu->pc = makeU16(highByte, lowByte);
+                return 24;
+            }
+            return 12;
+        }
+        case 0xD4: { // CALL NC [n16]
+            uint8_t lowByte = mmuRead(mmu, cpu->pc++);
+            uint8_t highByte = mmuRead(mmu, cpu->pc++);
+
+            if (!(cpu->f & C_FLAG)) {
+                // save current position before the jump
+                mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
+                mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
+
+                cpu->pc = makeU16(highByte, lowByte);
+                return 24;
+            }
+            return 12;
+        }
+        case 0xDC: { // CALL C [n16]
+            uint8_t lowByte = mmuRead(mmu, cpu->pc++);
+            uint8_t highByte = mmuRead(mmu, cpu->pc++);
+
+            if (cpu->f & C_FLAG) {
+                // save current position before the jump
+                mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
+                mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
+
+                cpu->pc = makeU16(highByte, lowByte);
+                return 24;
+            }
+            return 12;
+        }
+
+        case 0xC9: { // RET
+            uint8_t lowByte = mmuRead(mmu, cpu->sp++);
+            uint8_t highByte = mmuRead(mmu, cpu->sp++);
+            cpu->pc = makeU16(highByte, lowByte);
+            return 16;
+        }
+
+        // RET cc
+        case 0xC0: { // RET NZ
+            if (!(cpu->f & Z_FLAG)) {
+                uint8_t lowByte = mmuRead(mmu, cpu->sp++);
+                uint8_t highByte = mmuRead(mmu, cpu->sp++);
+                cpu->pc = makeU16(highByte, lowByte);
+                return 20;
+            }
+            return 8;
+        }
+        case 0xC8: { // RET Z
+            if (cpu->f & Z_FLAG) {
+                uint8_t lowByte = mmuRead(mmu, cpu->sp++);
+                uint8_t highByte = mmuRead(mmu, cpu->sp++);
+                cpu->pc = makeU16(highByte, lowByte);
+                return 20;
+            }
+            return 8;
+        }
+        case 0xD0: { // RET NC
+            if (!(cpu->f & C_FLAG)) {
+                uint8_t lowByte = mmuRead(mmu, cpu->sp++);
+                uint8_t highByte = mmuRead(mmu, cpu->sp++);
+                cpu->pc = makeU16(highByte, lowByte);
+                return 20;
+            }
+            return 8;
+        }
+        case 0xD8: { // RET C
+            if (cpu->f & C_FLAG) {
+                uint8_t lowByte = mmuRead(mmu, cpu->sp++);
+                uint8_t highByte = mmuRead(mmu, cpu->sp++);
+                cpu->pc = makeU16(highByte, lowByte);
+                return 20;
+            }
+            return 8;
+        }
+
+        case 0xD9: { // RETI
+            uint8_t lowByte = mmuRead(mmu, cpu->sp++);
+            uint8_t highByte = mmuRead(mmu, cpu->sp++);
+            cpu->pc = makeU16(highByte, lowByte);
+            cpu->ime = true;
+            return 16;
+        }
+
+        // RST vec
+        case 0xC7:
+            mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
+            mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
+
+            cpu->pc = 0x0000;
+            return 16;
+        case 0xCF:
+            mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
+            mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
+
+            cpu->pc = 0x0008;
+            return 16;
+        case 0xD7:
+            mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
+            mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
+
+            cpu->pc = 0x0010;
+            return 16;
+        case 0xDF:
+            mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
+            mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
+
+            cpu->pc = 0x0018;
+            return 16;
+        case 0xE7:
+            mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
+            mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
+
+            cpu->pc = 0x0020;
+            return 16;
+        case 0xEF:
+            mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
+            mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
+
+            cpu->pc = 0x0028;
+            return 16;
+        case 0xF7:
+            mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
+            mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
+
+            cpu->pc = 0x0030;
+            return 16;
+        case 0xFF:
+            mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
+            mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
+
+            cpu->pc = 0x0038;
+            return 16;
+
+        case 0xF1: // POP AF
+            cpu->f = mmuRead(mmu, cpu->sp++) & 0xF0;
+            cpu->a = mmuRead(mmu, cpu->sp++);
+            return 12;
+
+        // POP r16
+        case 0xC1: // POP BC
+            cpu->c = mmuRead(mmu, cpu->sp++);
+            cpu->b = mmuRead(mmu, cpu->sp++);
+            return 12;
+        case 0xD1: // POP DE
+            cpu->e = mmuRead(mmu, cpu->sp++);
+            cpu->d = mmuRead(mmu, cpu->sp++);
+            return 12;
+        case 0xE1: // POP HL
+            cpu->l = mmuRead(mmu, cpu->sp++);
+            cpu->h = mmuRead(mmu, cpu->sp++);
+            return 12;
+
+        case 0xF5: // PUSH AF
+            mmuWrite(mmu, --cpu->sp, cpu->a);
+            mmuWrite(mmu, --cpu->sp, cpu->f & 0xF0);
+            return 16;
+
+        // PUSH r16
+        case 0xC5: // PUSH BC
+            mmuWrite(mmu, --cpu->sp, cpu->b);
+            mmuWrite(mmu, --cpu->sp, cpu->c);
+            return 16;
+        case 0xD5: // PUSH DE
+            mmuWrite(mmu, --cpu->sp, cpu->d);
+            mmuWrite(mmu, --cpu->sp, cpu->e);
+            return 16;
+        case 0xE5: // PUSH HL
+            mmuWrite(mmu, --cpu->sp, cpu->h);
+            mmuWrite(mmu, --cpu->sp, cpu->l);
+            return 16;
+        
+        // INC r16
+        case 0x03: // INC BC
+            cpu->c++;
+            if (cpu->c == 0) // carry over
+                cpu->b++;
+            return 8;
+        case 0x13: // INC DE
+            cpu->e++;
+            if (cpu->e == 0) // carry over
+                cpu->d++;
+            return 8;
+        case 0x23: // INC HL
+            cpu->l++;
+            if (cpu->l == 0) // carry over
+                cpu->h++;
+            return 8;
+
+        case 0x33: // INC SP
+            cpu->sp++;
+            return 8;
+
+        // INC r8
+        case 0x04: // INC B
+            cpu->b++;
+
+            cpu->f &= C_FLAG;
+            if (cpu->b == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->b & 0xF) == 0) cpu->f |= H_FLAG; // set if overflow from bit 3
+
+            return 4;
+        case 0x14: // INC D
+            cpu->d++;
+
+            cpu->f &= C_FLAG;
+            if (cpu->d == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->d & 0xF) == 0) cpu->f |= H_FLAG; // set if overflow from bit 3
+
+            return 4;
+        case 0x24: // INC H
+            cpu->h++;
+
+            cpu->f &= C_FLAG;
+            if (cpu->h == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->h & 0xF) == 0) cpu->f |= H_FLAG; // set if overflow from bit 3
+
+            return 4;
+        case 0x0C: // INC C
+            cpu->c++;
+
+            cpu->f &= C_FLAG;
+            if (cpu->c == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->c & 0xF) == 0) cpu->f |= H_FLAG; // set if overflow from bit 3
+
+            return 4;
+        case 0x1C: // INC E
+            cpu->e++;
+
+            cpu->f &= C_FLAG;
+            if (cpu->e == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->e & 0xF) == 0) cpu->f |= H_FLAG; // set if overflow from bit 3
+
+            return 4;
+        case 0x2C: // INC L
+            cpu->l++;
+
+            cpu->f &= C_FLAG;
+            if (cpu->l == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->l & 0xF) == 0) cpu->f |= H_FLAG; // set if overflow from bit 3
+
+            return 4;
+        case 0x3C: // INC A
+            cpu->a++;
+
+            cpu->f &= C_FLAG;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->a & 0xF) == 0) cpu->f |= H_FLAG; // set if overflow from bit 3
+
+            return 4;
+
+        case 0x34: { // INC [HL]
+            uint8_t byte = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            byte++;
+            mmuWrite(mmu, makeU16(cpu->h, cpu->l), byte);
+
+            cpu->f &= C_FLAG;
+            if (byte == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((byte & 0xF) == 0) cpu->f |= H_FLAG; // set if overflow from bit 3
+
+            return 12;
+        }
+
+        // DEC r16
+        case 0x0B: // DEC BC
+            cpu->c--;
+            if (cpu->c == 0xFF) // carry over
+                cpu->b--;
+            return 8;
+        case 0x1B: // DEC DE
+            cpu->e--;
+            if (cpu->e == 0xFF) // carry over
+                cpu->d--;
+            return 8;
+        case 0x2B: // DEC HL
+            cpu->l--;
+            if (cpu->l == 0xFF) // carry over
+                cpu->h--;
+            return 8;
+
+        case 0x3B: // DEC SP
+            cpu->sp--;
+            return 8;
+
+        // DEC r8
+        case 0x05: // DEC B
+            cpu->b--;
+
+            cpu->f &= C_FLAG;
+            cpu->f |= N_FLAG;
+            if (cpu->b == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->b & 0xF) == 0xF) cpu->f |= H_FLAG; // set if borrow from bit 4
+
+            return 4;
+        case 0x15: // DEC D
+            cpu->d--;
+
+            cpu->f &= C_FLAG;
+            cpu->f |= N_FLAG;
+            if (cpu->d == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->d & 0xF) == 0xF) cpu->f |= H_FLAG; // set if borrow from bit 4
+
+            return 4;
+        case 0x25: // DEC H
+            cpu->h--;
+
+            cpu->f &= C_FLAG;
+            cpu->f |= N_FLAG;
+            if (cpu->h == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->h & 0xF) == 0xF) cpu->f |= H_FLAG; // set if borrow from bit 4
+
+            return 4;
+        case 0x0D: // DEC C
+            cpu->c--;
+
+            cpu->f &= C_FLAG;
+            cpu->f |= N_FLAG;
+            if (cpu->c == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->c & 0xF) == 0xF) cpu->f |= H_FLAG; // set if borrow from bit 4
+
+            return 4;
+        case 0x1D: // DEC E
+            cpu->e--;
+
+            cpu->f &= C_FLAG;
+            cpu->f |= N_FLAG;
+            if (cpu->e == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->e & 0xF) == 0xF) cpu->f |= H_FLAG; // set if borrow from bit 4
+
+            return 4;
+        case 0x2D: // DEC L
+            cpu->l--;
+
+            cpu->f &= C_FLAG;
+            cpu->f |= N_FLAG;
+            if (cpu->l == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->l & 0xF) == 0xF) cpu->f |= H_FLAG; // set if borrow from bit 4
+
+            return 4;
+        case 0x3D: // DEC A
+            cpu->a--;
+
+            cpu->f &= C_FLAG;
+            cpu->f |= N_FLAG;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((cpu->a & 0xF) == 0xF) cpu->f |= H_FLAG; // set if borrow from bit 4
+
+            return 4;
+        
+        case 0x35: { // DEC [HL]
+            uint8_t byte = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            byte--;
+            mmuWrite(mmu, makeU16(cpu->h, cpu->l), byte);
+
+            cpu->f &= C_FLAG;
+            cpu->f |= N_FLAG;
+            if (byte == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if ((byte & 0xF) == 0xF) cpu->f |= H_FLAG; // set if borrow from bit 4
+
+            return 12;
+        }
+
+        // ADD A, r8
+
+
+        // ADD A, nm8
+
+
+        // ADC A, r8
+
+
+        // ADC A, n8
+
+
+        // SUB A, r8
+
+
+        // SUB A, n8
+
+
+        // SBC A, r8
+
+
+        // SBC A, n8
+
+
+        // AND A, r8
+
+
+        // AND A, n8
+
+
+        // XOR A, r8
+
+
+        // XOR A, n8
+
+
+        // OR A, r8
+
+
+        // OR A, n8
+
+
+        // CP A, r8
+
+
+        // CP A, n8
+        
 
         default:
             fprintf(stderr, "Unknown opcode: 0x%02X at PC: 0x%04X\n", opcode, cpu->pc - 1);
