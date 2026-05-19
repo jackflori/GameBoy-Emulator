@@ -24,10 +24,10 @@ void cpuInit(CPU *cpu) {
     cpu->ime = false;
 }
 
-// cpuStep() helper functions
-uint16_t makeU16(uint8_t b1, uint8_t b2) {
-    uint16_t high = b1 << 8;
-    uint16_t low = b2;
+// cpu helper functions
+uint16_t makeU16(uint8_t highByte, uint8_t lowByte) {
+    uint16_t high = highByte << 8;
+    uint16_t low = lowByte;
     return high | low;
 }
 
@@ -35,13 +35,6 @@ int cpuStep(CPU *cpu, MMU *mmu) {
     uint8_t opcode = mmuRead(mmu, cpu->pc++);
 
     switch (opcode) {
-        case 0x00: // NOP
-            return 4;
-
-        case 0x76: // HALT
-            cpu->halted = true;
-            return 4;
-
         // LD r8, r8
         case 0x40: // LD B, B
             return 4;
@@ -859,51 +852,937 @@ int cpuStep(CPU *cpu, MMU *mmu) {
         }
 
         // ADD A, r8
+        case 0x80: { // ADD A, B
+            uint16_t res = (uint16_t)cpu->a + cpu->b;
 
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->b & 0xF)) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
 
-        // ADD A, nm8
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x81: { // ADD A, C
+            uint16_t res = (uint16_t)cpu->a + cpu->c;
 
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->c & 0xF)) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x82: { // ADD A, D
+            uint16_t res = (uint16_t)cpu->a + cpu->d;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->d & 0xF)) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x83: { // ADD A, E
+            uint16_t res = (uint16_t)cpu->a + cpu->e;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->e & 0xF)) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x84: { // ADD A, H
+            uint16_t res = (uint16_t)cpu->a + cpu->h;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->h & 0xF)) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x85: { // ADD A, L
+            uint16_t res = (uint16_t)cpu->a + cpu->l;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->l & 0xF)) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x87: { // ADD A, A
+            uint16_t res = (uint16_t)cpu->a + cpu->a;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->a & 0xF)) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+
+        case 0x86: { // ADD A, [HL]
+            uint8_t byte = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            uint16_t res = (uint16_t)cpu->a + byte;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (byte & 0xF)) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 8;
+        }
+
+        case 0xC6: { // ADD A, n8
+            uint8_t byte = mmuRead(mmu, cpu->pc++);
+            uint16_t res = (uint16_t)cpu->a + byte;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (byte & 0xF)) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 8;
+        }
+
+        // ADD HL, r16
+        case 0x09: { // ADD HL, BC
+            uint16_t HL = makeU16(cpu->h, cpu->l);
+            uint16_t BC = makeU16(cpu->b, cpu->c);
+            uint32_t res = (uint32_t)HL + BC;
+
+            cpu->f &= ~N_FLAG; // always set to zero
+            if (((HL & 0xFFF) + (BC & 0xFFF)) > 0xFFF) cpu->f |= H_FLAG;
+            if (res > 0xFFFF) cpu->f |= C_FLAG;
+
+            cpu->h = (res >> 8) & 0xFF;
+            cpu->l = res & 0xFF;
+            return 8;
+        }
+        case 0x19: { // ADD HL, DE
+            uint16_t HL = makeU16(cpu->h, cpu->l);
+            uint16_t DE = makeU16(cpu->d, cpu->e);
+            uint32_t res = (uint32_t)HL + DE;
+
+            cpu->f &= ~N_FLAG; // always set to zero
+            if (((HL & 0xFFF) + (DE & 0xFFF)) > 0xFFF) cpu->f |= H_FLAG;
+            if (res > 0xFFFF) cpu->f |= C_FLAG;
+
+            cpu->h = (res >> 8) & 0xFF;
+            cpu->l = res & 0xFF;
+            return 8;
+        }
+        case 0x29: { // ADD HL, HL
+            uint16_t HL = makeU16(cpu->h, cpu->l);
+            uint32_t res = (uint32_t)HL + HL;
+
+            cpu->f &= ~N_FLAG; // always set to zero
+            if (((HL & 0xFFF) + (HL & 0xFFF)) > 0xFFF) cpu->f |= H_FLAG;
+            if (res > 0xFFFF) cpu->f |= C_FLAG;
+
+            cpu->h = (res >> 8) & 0xFF;
+            cpu->l = res & 0xFF;
+            return 8;
+        }
+
+        case 0x39: { // ADD HL, SP
+            uint16_t HL = makeU16(cpu->h, cpu->l);
+            uint32_t res = (uint32_t)HL + cpu->sp;
+
+            cpu->f &= ~N_FLAG; // always set to zero
+            if (((HL & 0xFFF) + (cpu->sp & 0xFFF)) > 0xFFF) cpu->f |= H_FLAG;
+            if (res > 0xFFFF) cpu->f |= C_FLAG;
+
+            cpu->h = (res >> 8) & 0xFF;
+            cpu->l = res & 0xFF;
+            return 8;
+        }
+
+        case 0xE8: { // ADD SP, e8
+            int8_t e8 = (int8_t)mmuRead(mmu, cpu->pc++);
+
+            cpu->f = 0;
+            if (((cpu->sp & 0xF) + (e8 & 0xF)) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (((cpu->sp & 0xFF) + (e8 & 0xFF)) > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->sp += e8;
+            return 16;
+        }
 
         // ADC A, r8
+        case 0x88: { // ADC A, B
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a + cpu->b + carry;
 
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->b & 0xF) + carry) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
 
-        // ADC A, n8
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x89: { // ADC A, C
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a + cpu->c + carry;
 
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->c & 0xF) + carry) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x8A: { // ADC A, D
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a + cpu->d + carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->d & 0xF) + carry) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x8B: { // ADC A, E
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a + cpu->e + carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->e & 0xF) + carry) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x8C: { // ADC A, H
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a + cpu->h + carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->h & 0xF) + carry) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x8D: { // ADC A, L
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a + cpu->l + carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->l & 0xF) + carry) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x8F: { // ADC A, A
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a + cpu->a + carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (cpu->a & 0xF) + carry) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+
+        case 0x8E: { // ADC A, [HL]
+            uint8_t byte = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a + byte + carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (byte & 0xF) + carry) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 8;
+        }
+
+        case 0xCE: { // ADC A, n8
+            uint8_t byte = mmuRead(mmu, cpu->pc++);
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a + byte + carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            if (((cpu->a & 0xF) + (byte & 0xF) + carry) > 0xF) cpu->f |= H_FLAG; // set if overflow from bit 3
+            if (res > 0xFF) cpu->f |= C_FLAG; // set if overflow from bit 7
+
+            cpu->a = res & 0xFF;
+            return 8;
+        }
 
         // SUB A, r8
+        case 0x90: { // SUB A, B
+            uint16_t res = (uint16_t)cpu->a - cpu->b;
 
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->b & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->b > cpu->a) cpu->f |= C_FLAG; // set if B > A
 
-        // SUB A, n8
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x91: { // SUB A, C
+            uint16_t res = (uint16_t)cpu->a - cpu->c;
 
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->c & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->c > cpu->a) cpu->f |= C_FLAG; // set if C > A
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x92: { // SUB A, D
+            uint16_t res = (uint16_t)cpu->a - cpu->d;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->d & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->d > cpu->a) cpu->f |= C_FLAG; // set if D > A
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x93: { // SUB A, E
+            uint16_t res = (uint16_t)cpu->a - cpu->e;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->e & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->e > cpu->a) cpu->f |= C_FLAG; // set if E > A
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x94: { // SUB A, H
+            uint16_t res = (uint16_t)cpu->a - cpu->h;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->h & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->h > cpu->a) cpu->f |= C_FLAG; // set if H > A
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x95: { // SUB A, L
+            uint16_t res = (uint16_t)cpu->a - cpu->l;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->l & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->l > cpu->a) cpu->f |= C_FLAG; // set if L > A
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x97: { // SUB A, A
+            uint16_t res = (uint16_t)cpu->a - cpu->a;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->a & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->a > cpu->a) cpu->f |= C_FLAG; // set if A > A
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+
+        case 0x96: { // SUB A, [HL]
+            uint8_t byte = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            uint16_t res = (uint16_t)cpu->a - byte;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((byte & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (byte > cpu->a) cpu->f |= C_FLAG; // set if [HL] > A
+
+            cpu->a = res & 0xFF;
+            return 8;
+        }
+
+        case 0xD6: { // SUB A, n8
+            uint8_t byte = mmuRead(mmu, cpu->pc++);
+            uint16_t res = (uint16_t)cpu->a - byte;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((byte & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (byte > cpu->a) cpu->f |= C_FLAG; // set if n8 > A
+
+            cpu->a = res & 0xFF;
+            return 8; 
+        }
 
         // SBC A, r8
+        case 0x98: { // SBC A, B
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a - cpu->b - carry;
 
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->b & 0xF) + carry > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->b + carry > cpu->a) cpu->f |= C_FLAG; // set if B + carry > A
 
-        // SBC A, n8
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x99: { // SBC A, C
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a - cpu->c - carry;
 
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->c & 0xF) + carry > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->c + carry > cpu->a) cpu->f |= C_FLAG; // set if C + carry > A
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x9A: { // SBC A, D
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a - cpu->d - carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->d & 0xF) + carry > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->d + carry > cpu->a) cpu->f |= C_FLAG; // set if D + carry > A
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x9B: { // SBC A, E
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a - cpu->e - carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->e & 0xF) + carry > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->e + carry > cpu->a) cpu->f |= C_FLAG; // set if E + carry > A
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x9C: { // SBC A, H
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a - cpu->h - carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->h & 0xF) + carry > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->h + carry > cpu->a) cpu->f |= C_FLAG; // set if H + carry > A
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x9D: { // SBC A, L
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a - cpu->l - carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->l & 0xF) + carry > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->l + carry > cpu->a) cpu->f |= C_FLAG; // set if L + carry > A
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+        case 0x9F: { // SBC A, A
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a - cpu->a - carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->a & 0xF) + carry > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->a + carry > cpu->a) cpu->f |= C_FLAG; // set if A + carry > A
+
+            cpu->a = res & 0xFF;
+            return 4;
+        }
+
+        case 0x9E: { // SBC A, [HL]
+            uint8_t byte = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a - byte - carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((byte & 0xF) + carry > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (byte + carry > cpu->a) cpu->f |= C_FLAG; // set if [HL] + carry > A
+
+            cpu->a = res & 0xFF;
+            return 8;
+        }
+
+        case 0xDE: { // SBC A, n8
+            uint8_t byte = mmuRead(mmu, cpu->pc++);
+            uint8_t carry = (cpu->f >> 4) & 0x1;
+            uint16_t res = (uint16_t)cpu->a - byte - carry;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((byte & 0xF) + carry > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (byte + carry > cpu->a) cpu->f |= C_FLAG; // set if n8 + carry > A
+
+            cpu->a = res & 0xFF;
+            return 8;
+        }
 
         // AND A, r8
+        case 0xA0: // AND A, B
+            cpu->a &= cpu->b;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= H_FLAG; // always set
 
+            return 4;
+        case 0xA1: // AND A, C
+            cpu->a &= cpu->c;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= H_FLAG; // always set
 
-        // AND A, n8
+            return 4;
 
+        case 0xA2: // AND A, D
+            cpu->a &= cpu->d;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= H_FLAG; // always set
+
+            return 4;
+        case 0xA3: // AND A, E
+            cpu->a &= cpu->e;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= H_FLAG; // always set
+
+            return 4;
+        case 0xA4: // AND A, H
+            cpu->a &= cpu->h;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= H_FLAG; // always set
+
+            return 4;
+        case 0xA5: // AND A, L
+            cpu->a &= cpu->l;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= H_FLAG; // always set
+
+            return 4;
+        case 0xA7: // AND A, A
+            cpu->a &= cpu->a;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= H_FLAG; // always set
+
+            return 4;
+
+        case 0xA6: // AND A, [HL]
+            cpu->a &= mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= H_FLAG; // always set
+
+            return 8;
+
+        case 0xE6: // AND A, n8
+            cpu->a &= mmuRead(mmu, cpu->pc++);
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= H_FLAG; // always set
+
+            return 8;
 
         // XOR A, r8
+        case 0xA8: // XOR A, B
+            cpu->a ^= cpu->b;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
 
+            return 4;
+        case 0xA9: // XOR A, C
+            cpu->a ^= cpu->c;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
 
-        // XOR A, n8
+            return 4;
+        case 0xAA: // XOR A, D
+            cpu->a ^= cpu->d;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
 
+            return 4;
+        case 0xAB: // XOR A, E
+            cpu->a ^= cpu->e;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+
+            return 4;
+        case 0xAC: // XOR A, H
+            cpu->a ^= cpu->h;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+
+            return 4;
+        case 0xAD: // XOR A, L
+            cpu->a ^= cpu->l;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+
+            return 4;
+        case 0xAF: // XOR A, A
+            cpu->a ^= cpu->a;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+
+            return 4;
+        
+        case 0xAE: // XOR A, [HL]
+            cpu->a ^= mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+
+            return 8;
+
+        case 0xEE: // XOR A, n8
+            cpu->a ^= mmuRead(mmu, cpu->pc++);
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+
+            return 8;
 
         // OR A, r8
+        case 0xB0: // OR A, B
+            cpu->a |= cpu->b;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
 
+            return 4;
+        case 0xB1: // OR A, C
+            cpu->a |= cpu->c;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
 
-        // OR A, n8
+            return 4;
+        case 0xB2: // OR A, D
+            cpu->a |= cpu->d;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
 
+            return 4;
+        case 0xB3: // OR A, E
+            cpu->a |= cpu->e;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+
+            return 4;
+        case 0xB4: // OR A, H
+            cpu->a |= cpu->h;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+
+            return 4;
+        case 0xB5: // OR A, L
+            cpu->a |= cpu->l;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+
+            return 4;
+        case 0xB7: // OR A, A
+            cpu->a |= cpu->a;
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+
+            return 4;
+
+        case 0xB6: // OR A, [HL]
+            cpu->a |= mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+
+            return 8;
+
+        case 0xF6: // OR A, n8
+            cpu->a |= mmuRead(mmu, cpu->pc++);
+            
+            cpu->f = 0;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; // set if result is 0
+
+            return 8;
 
         // CP A, r8
+        case 0xB8: { // CP A, B
+            uint16_t res = (uint16_t)cpu->a - cpu->b;
 
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->b & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->b > cpu->a) cpu->f |= C_FLAG; // set if B > A
 
-        // CP A, n8
+            return 4;
+        }
+        case 0xB9: { // CP A, C
+            uint16_t res = (uint16_t)cpu->a - cpu->c;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->c & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->c > cpu->a) cpu->f |= C_FLAG; // set if C > A
+
+            return 4;
+        }
+        case 0xBA: { // CP A, D
+            uint16_t res = (uint16_t)cpu->a - cpu->d;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->d & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->d > cpu->a) cpu->f |= C_FLAG; // set if D > A
+
+            return 4;
+        }
+        case 0xBB: { // CP A, E
+            uint16_t res = (uint16_t)cpu->a - cpu->e;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->e & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->e > cpu->a) cpu->f |= C_FLAG; // set if E > A
+
+            return 4;
+        }
+        case 0xBC: { // CP A, H
+            uint16_t res = (uint16_t)cpu->a - cpu->h;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->h & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->h > cpu->a) cpu->f |= C_FLAG; // set if H > A
+
+            return 4;
+        }
+        case 0xBD: { // CP A, L
+            uint16_t res = (uint16_t)cpu->a - cpu->l;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->l & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->l > cpu->a) cpu->f |= C_FLAG; // set if L > A
+
+            return 4;
+        }
+        case 0xBF: { // CP A, A
+            uint16_t res = (uint16_t)cpu->a - cpu->a;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((cpu->a & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (cpu->a > cpu->a) cpu->f |= C_FLAG; // set if A > A
+
+            return 4;
+        }
+
+        case 0xBE: { // CP A, [HL]
+            uint8_t byte = mmuRead(mmu, makeU16(cpu->h, cpu->l));
+            uint16_t res = (uint16_t)cpu->a - byte;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((byte & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (byte > cpu->a) cpu->f |= C_FLAG; // set if byte > A
+
+            return 8;
+        }
+
+        case 0xFE: { // CP A, n8
+            uint8_t byte = mmuRead(mmu, cpu->pc++);
+            uint16_t res = (uint16_t)cpu->a - byte;
+
+            cpu->f = 0;
+            if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
+            cpu->f |= N_FLAG; // always set
+            if ((byte & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
+            if (byte > cpu->a) cpu->f |= C_FLAG; // set if byte > A
+
+            return 8;
+        }
+
+        case 0x00: // NOP
+            return 4;
+
+        case 0x76: // HALT
+            cpu->halted = true;
+            return 4;
+
+        case 0x10: // STOP
+            cpu->pc++;
+            cpu->halted = true;
+            return 4;
+
+        case 0xF3: // DI
+            cpu->ime = false;
+            return 4;
+
+        case 0xFB: // EI
+            cpu->ime = true;
+            return 4;
+
+        case 0x37: // SCF
+            cpu->f &= ~N_FLAG;
+            cpu->f &= ~H_FLAG;
+            cpu->f |= C_FLAG;
+            return 4;
+
+        case 0x3F: // CCF
+            cpu->f &= ~N_FLAG;
+            cpu->f &= ~H_FLAG;
+            cpu->f ^= C_FLAG;
+            return 4;
+
+        case 0x2F: // CPL
+            cpu->a = ~cpu->a;
+            cpu->f |= N_FLAG;
+            cpu->f |= H_FLAG;
+            return 4;
+        
+        case 0x07: { // RLCA
+            uint8_t carry = (cpu->a >> 7) & 0x1;
+            cpu->a = cpu->a << 1;
+            cpu->a |= carry;
+
+            cpu->f = 0;
+            if (carry == 0x1) cpu->f |= C_FLAG; // set according to bit 7 of register A
+
+            return 4;
+        }
+
+        case 0x0F: { // RRCA
+            uint8_t carry = cpu->a & 0x1;
+            cpu->a = cpu->a >> 1;
+            cpu->a |= carry << 7;
+
+            cpu->f = 0;
+            if (carry == 0x1) cpu->f |= C_FLAG; // set according to bit 0 of register A
+
+            return 4;
+        }
+
+        case 0x17: { // RLA
+            uint8_t carry = (cpu->a >> 7) & 0x1;
+            cpu->a = cpu->a << 1;
+            cpu->a |= (cpu->f >> 4) & 0x1;
+
+            cpu->f = 0;
+            if (carry == 0x1) cpu->f |= C_FLAG; // set according to bit 7 of register A
+
+            return 4;
+        }
+
+        case 0x1F: { // RRA
+            uint8_t carry = cpu->a & 0x1;
+            cpu->a = cpu->a >> 1;
+            cpu->a |= ((cpu->f >> 4) & 0x1) << 7;
+
+            cpu->f = 0;
+            if (carry == 0x1) cpu->f |= C_FLAG; // set according to bit 0 of register A
+
+            return 4;
+        }
+
+        case 0x27: // DAA
+            // adjusts ADD/SUB operations to be valid BCD (each nibble represents one decimal digit 0-9)
+            // *rarely-used*
+            if (!(cpu->f & N_FLAG)) {
+                if ((cpu->f & C_FLAG) || cpu->a > 0x99) { cpu->a += 0x60; cpu->f |= C_FLAG; }
+                if ((cpu->f & H_FLAG) || (cpu->a & 0x0F) > 0x09) cpu->a += 0x06;
+            } else {
+                if (cpu->f & C_FLAG) cpu->a -= 0x60;
+                if (cpu->f & H_FLAG) cpu->a -= 0x06;
+            }
+            cpu->f &= ~H_FLAG;
+            if (cpu->a == 0) cpu->f |= Z_FLAG; else cpu->f &= ~Z_FLAG;
+            return 4;
+
         
 
         default:

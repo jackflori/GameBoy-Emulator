@@ -4,17 +4,17 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define Z_FLAG 0x80
-#define N_FLAG 0x40
-#define H_FLAG 0x20
-#define C_FLAG 0x10
+#define Z_FLAG 0x80 // zero flag
+#define N_FLAG 0x40 // subtract flag
+#define H_FLAG 0x20 // half-carry flag
+#define C_FLAG 0x10 // carry flag
 
 typedef struct cpu CPU;
 
 struct cpu {
     // general purpose registers
     uint8_t a;
-    uint8_t f; // flags
+    uint8_t f; // flags (upper nibble)
 
     uint8_t b;
     uint8_t c;
