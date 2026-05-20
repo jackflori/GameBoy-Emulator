@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include "mmu.h"
 
 #define Z_FLAG 0x80 // zero flag
 #define N_FLAG 0x40 // subtract flag
@@ -34,6 +35,16 @@ struct cpu {
 };
 
 void cpuInit(CPU *cpu); 
+int handleInterrupts(CPU *cpu, MMU *mmu);
+uint16_t makeU16(uint8_t highByte, uint8_t lowByte);
+uint8_t rlc(CPU *cpu, uint8_t byte);
+uint8_t rrc(CPU *cpu, uint8_t byte);
+uint8_t rl(CPU *cpu, uint8_t byte);
+uint8_t rr(CPU *cpu, uint8_t byte);
+uint8_t sla(CPU *cpu, uint8_t byte);
+uint8_t sra(CPU *cpu, uint8_t byte);
+uint8_t srl(CPU *cpu, uint8_t byte);
+uint8_t swap(CPU *cpu, uint8_t byte); 
 int cpuStep(CPU *cpu, MMU *mmu);
 
 #endif
