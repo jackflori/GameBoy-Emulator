@@ -10,8 +10,11 @@ build/
 # ROMs
 roms/
 
-# editor stuff
-.vscode/
+# tests
+tests/
+
+# executable
+emulator
 
 # debug files
 *.dSYM/
