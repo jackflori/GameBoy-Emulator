@@ -20,6 +20,7 @@ int main(int argc, char *argv[]) {
     cpuInit(&cpu);
     while (true) { 
         int cycles = cpuStep(&cpu, &mmu); // retrieve, decode, and execute one instruction
+        (void)cycles;
         // ppuStep(&ppu, cycles);
         // timerStep(&timer, cycles);
         // if vblank: render frame, check for input

@@ -1331,7 +1331,7 @@ int cpuStep(CPU *cpu, MMU *mmu) {
             if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
             cpu->f |= N_FLAG; // always set
             if ((cpu->a & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
-            if (cpu->a > cpu->a) cpu->f |= C_FLAG; // set if A > A
+            cpu->f &= ~C_FLAG;
 
             cpu->a = res & 0xFF;
             return 4;
@@ -1773,7 +1773,7 @@ int cpuStep(CPU *cpu, MMU *mmu) {
             if ((res & 0xFF) == 0) cpu->f |= Z_FLAG; // set if result is 0
             cpu->f |= N_FLAG; // always set
             if ((cpu->a & 0xF) > (cpu->a & 0xF)) cpu->f |= H_FLAG; // set if borrow from bit 4
-            if (cpu->a > cpu->a) cpu->f |= C_FLAG; // set if A > A
+            cpu->f &= ~C_FLAG; 
 
             return 4;
         }
