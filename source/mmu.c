@@ -1,10 +1,12 @@
 #include <stdio.h>
 #include <string.h>
 #include "mmu.h"
+#include "timer.h"
 
-void mmuInit(MMU *mmu) {
-    // zero-initialize everything
-    memset(mmu, 0, sizeof(MMU));
+void mmuInit(MMU *mmu, Timer *timer) {
+    memset(mmu, 0, sizeof(MMU));  // zero-initialize all addresses
+
+    mmu->timer = timer;
 }
 
 bool mmuLoadRom(MMU *mmu, const char *file) {
@@ -90,6 +92,10 @@ void mmuWrite(MMU *mmu, uint16_t address, uint8_t value) {
         if (address == 0xFF02 && value == 0x81) {
             printf("%c", mmu->io[0x01]); // see blargg's tests' output
             fflush(stdout);
+        }
+        if (address == 0xFF04) { // write to DIV causes reset
+            mmu->timer->divCounter = 0;
+            mmu->io[0x04] = 0;
         }
     }
 

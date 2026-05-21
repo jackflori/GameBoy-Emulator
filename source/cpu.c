@@ -21,6 +21,7 @@ void cpuInit(CPU *cpu) {
     cpu->pc = 0x0100;
 
     cpu->halted = false;
+    cpu->stopped = false;
     cpu->ime = false;
 }
 
@@ -29,6 +30,7 @@ int handleInterrupts(CPU *cpu, MMU *mmu) {
     if (pending == 0) return 0;
 
     cpu->halted = false;      // wake from halt whenever anything is pending...
+    cpu->stopped = false;     // ...and wake from stop...
     if (!cpu->ime) return 0;  // ...but only jump to handler if IME is on
 
     for (int i = 0; i < 5; i++) {
@@ -1814,6 +1816,8 @@ int cpuStep(CPU *cpu, MMU *mmu) {
         case 0x10: // STOP
             cpu->pc++;
             cpu->halted = true;
+            cpu->stopped = true;
+            mmuWrite(mmu, 0xFF04, 0); // reset DIV
             return 4;
 
         case 0xF3: // DI
