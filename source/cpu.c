@@ -1082,6 +1082,7 @@ int cpuStep(CPU *cpu, MMU *mmu) {
             uint32_t res = (uint32_t)HL + BC;
 
             cpu->f &= ~N_FLAG; // always set to zero
+            cpu->f &= ~(H_FLAG | C_FLAG);
             if (((HL & 0xFFF) + (BC & 0xFFF)) > 0xFFF) cpu->f |= H_FLAG;
             if (res > 0xFFFF) cpu->f |= C_FLAG;
 
@@ -1095,6 +1096,7 @@ int cpuStep(CPU *cpu, MMU *mmu) {
             uint32_t res = (uint32_t)HL + DE;
 
             cpu->f &= ~N_FLAG; // always set to zero
+            cpu->f &= ~(H_FLAG | C_FLAG);
             if (((HL & 0xFFF) + (DE & 0xFFF)) > 0xFFF) cpu->f |= H_FLAG;
             if (res > 0xFFFF) cpu->f |= C_FLAG;
 
@@ -1107,6 +1109,7 @@ int cpuStep(CPU *cpu, MMU *mmu) {
             uint32_t res = (uint32_t)HL + HL;
 
             cpu->f &= ~N_FLAG; // always set to zero
+            cpu->f &= ~(H_FLAG | C_FLAG);
             if (((HL & 0xFFF) + (HL & 0xFFF)) > 0xFFF) cpu->f |= H_FLAG;
             if (res > 0xFFFF) cpu->f |= C_FLAG;
 
@@ -1120,6 +1123,7 @@ int cpuStep(CPU *cpu, MMU *mmu) {
             uint32_t res = (uint32_t)HL + cpu->sp;
 
             cpu->f &= ~N_FLAG; // always set to zero
+            cpu->f &= ~(H_FLAG | C_FLAG);
             if (((HL & 0xFFF) + (cpu->sp & 0xFFF)) > 0xFFF) cpu->f |= H_FLAG;
             if (res > 0xFFFF) cpu->f |= C_FLAG;
 
