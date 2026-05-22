@@ -18,9 +18,15 @@ bool cartridgeLoad(Cartridge *cartridge, const char *file) {
     fclose(f);
 
     cartridge->cartType = cartridge->rom[0x0147]; // straight from cartridge header
+    printf("Cartridge type: 0x%02X\n", cartridge->cartType);
+    
     cartridge->romBank = 1;
     cartridge->ramBank = 0; 
     cartridge->ramEnabled = false;
+
+    // MBC1
+    cartridge->upperBits = 0;
+    cartridge->lowerBits = 1;
     cartridge->bankingMode = 0; // start with ROM banking
 
     return true;
