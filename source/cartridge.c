@@ -85,22 +85,40 @@ void cartridgeWrite(Cartridge *cartridge, uint16_t address, uint8_t value) {
             if (address < 0x2000) // RAM switch
                 cartridge->ramEnabled = ((value & 0x0F) == 0xA); 
 
-            else if (address < 0x4000) { // ROM bank number 
+            else if (address < 0x4000) { // ROM bank number (lower-bits)
                 cartridge->lowerBits = value & 0x1F;
                 if (cartridge->lowerBits == 0) cartridge->lowerBits = 1; // ROM bank #0 is fixed
-                cartridge->romBank = (cartridge->upperBits << 5) | cartridge->lowerBits;
-            }
 
-            else if (address < 0x6000) { // RAM bank number 
-                cartridge->upperBits = value & 0x03;
                 if (cartridge->bankingMode == 0)
                     cartridge->romBank = (cartridge->upperBits << 5) | cartridge->lowerBits;
-                else
+                else 
+                    cartridge->romBank = cartridge->lowerBits; // mode 1 ignores upper bits
+            } 
+
+            else if (address < 0x6000) { // RAM bank number (upper-bits)
+                cartridge->upperBits = value & 0x03;
+
+                if (cartridge->bankingMode == 0) {
+                    cartridge->romBank = (cartridge->upperBits << 5) | cartridge->lowerBits;
+                    cartridge->ramBank = 0;
+                }
+                else {
+                    cartridge->romBank = cartridge->lowerBits;
                     cartridge->ramBank = cartridge->upperBits;
+                }
             }
 
             else if (address < 0x8000) { // switch banking mode (how upperBits are utilized)
                 cartridge->bankingMode = value & 0x1;
+
+                if (cartridge->bankingMode == 0) {
+                    cartridge->romBank = (cartridge->upperBits << 5) | cartridge->lowerBits;
+                    cartridge->ramBank = 0;
+                }
+                else {
+                    cartridge->romBank = cartridge->lowerBits;
+                    cartridge->ramBank = cartridge->upperBits;
+                }
             }
 
             else { // external RAM write
