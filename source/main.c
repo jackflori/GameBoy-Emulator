@@ -1,14 +1,17 @@
 #include <stdio.h>
 #include <stdbool.h>
-#include "mmu.h"
-#include "timer.h"
 #include "cpu.h"
+#include "timer.h"
+#include "mmu.h"
 
 int main(int argc, char *argv[]) {
     if (argc < 2) { // no rom was inputted
         fprintf(stderr, "Usage: %s <rom.gb>\n", argv[0]);
         return 1;
     }
+
+    CPU cpu;
+    cpuInit(&cpu);
 
     Timer timer;
     timerInit(&timer);
@@ -20,15 +23,25 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    CPU cpu;
-    cpuInit(&cpu);
+    char saveFile[256];
+    snprintf(saveFile, sizeof(saveFile), "%s.sav", argv[1]);
+    bool hasBattery = cartridgeHasBattery(&mmu.cartridge);
+    if (hasBattery)
+        cartridgeLoadRAM(&mmu.cartridge, saveFile);
 
+    int saveTimer = 0;
     while (true) { 
         int cycles = cpuStep(&cpu, &mmu); // retrieve, decode, and execute one instruction
         timerStep(&timer, &cpu, &mmu, cycles);
         // ppuStep(&ppu, cycles);
-        // if vblank: render frame, check for input
+
+        saveTimer += cycles;
+        if (hasBattery && saveTimer >= 3200000) {
+            cartridgeSaveRAM(&mmu.cartridge, saveFile);
+            saveTimer = 0;
+        }
     }
 
+    cartridgeFree(&mmu.cartridge);
     return 0;
 }

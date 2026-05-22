@@ -10,33 +10,18 @@ void mmuInit(MMU *mmu, Timer *timer) {
 }
 
 bool mmuLoadRom(MMU *mmu, const char *file) {
-    FILE *f = fopen(file, "rb");
-
-    if (f == NULL) return false;
-
-    // retrieve file size
-    fseek(f, 0, SEEK_END);
-    long size = ftell(f);
-    rewind(f);
-
-    if (size > (long)sizeof(mmu->rom))
-        fprintf(stderr, "warning: ROM larger than 32KB, MBC not yet supported\n");
-
-    // load contents into memory
-    fread(mmu->rom, 1, sizeof(mmu->rom), f);
-    fclose(f);
-    return true;
+    return cartridgeLoad(&mmu->cartridge, file);
 }
 
 uint8_t mmuRead(MMU *mmu, uint16_t address) {
     if (address < 0x8000)
-        return mmu->rom[address];
+        return cartridgeRead(&mmu->cartridge, address);
 
     if (address < 0xA000)
         return mmu->vram[address-0x8000];
 
     if (address < 0xC000)
-        return mmu->eram[address-0xA000];
+        return cartridgeRead(&mmu->cartridge, address);
 
     if (address < 0xE000)
         return mmu->wram[address-0xC000];
@@ -67,13 +52,13 @@ uint8_t mmuRead(MMU *mmu, uint16_t address) {
 
 void mmuWrite(MMU *mmu, uint16_t address, uint8_t value) {
     if (address < 0x8000)
-        return;
+        cartridgeWrite(&mmu->cartridge, address, value);
 
     else if (address < 0xA000)
         mmu->vram[address-0x8000] = value;
 
     else if (address < 0xC000)
-        mmu->eram[address-0xA000] = value;
+        cartridgeWrite(&mmu->cartridge, address, value);
 
     else if (address < 0xE000)
         mmu->wram[address-0xC000] = value;
