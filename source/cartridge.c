@@ -19,7 +19,7 @@ bool cartridgeLoad(Cartridge *cartridge, const char *file) {
 
     cartridge->cartType = cartridge->rom[0x0147]; // straight from cartridge header
     printf("Cartridge type: 0x%02X\n", cartridge->cartType);
-    
+
     cartridge->romBank = 1;
     cartridge->ramBank = 0; 
     cartridge->ramEnabled = false;
@@ -52,7 +52,9 @@ uint8_t cartridgeRead(Cartridge *cartridge, uint16_t address) {
             }
 
             if (address < 0x8000) { // switchable ROM bank read
-                uint32_t romAddress = (cartridge->romBank * 0x4000) + (address - 0x4000);
+                uint32_t maxBanks = cartridge->romSize / 0x4000;
+                uint32_t safeBank = cartridge->romBank % maxBanks;
+                uint32_t romAddress = (safeBank * 0x4000) + (address - 0x4000);
                 return cartridge->rom[romAddress];
             }
 
