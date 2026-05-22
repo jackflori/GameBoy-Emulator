@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdbool.h>
+#include <string.h>
 #include "cpu.h"
 #include "timer.h"
 #include "mmu.h"
@@ -24,7 +25,11 @@ int main(int argc, char *argv[]) {
     }
 
     char saveFile[256];
-    snprintf(saveFile, sizeof(saveFile), "%s.sav", argv[1]);
+    strncpy(saveFile, argv[1], sizeof(saveFile)-1);
+    saveFile[sizeof(saveFile)-1] = '\0'; // 256 character ROM file essentially impossible, but defend against it
+    char *dot = strrchr(saveFile, '.');
+    if (dot != NULL) *dot = '\0';
+    strcat(saveFile, ".sav");
     bool hasBattery = cartridgeHasBattery(&mmu.cartridge);
     if (hasBattery)
         cartridgeLoadRAM(&mmu.cartridge, saveFile);
