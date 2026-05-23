@@ -31,6 +31,7 @@ struct cpu {
     uint16_t pc; // program counter
 
     bool halted;
+    bool haltBug;
     bool stopped;
     bool ime; // interrupt master enable
 };

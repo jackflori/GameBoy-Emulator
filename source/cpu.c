@@ -21,6 +21,7 @@ void cpuInit(CPU *cpu) {
     cpu->pc = 0x0100;
 
     cpu->halted = false;
+    cpu->haltBug = false;
     cpu->stopped = false;
     cpu->ime = false;
 }
@@ -152,7 +153,14 @@ int cpuStep(CPU *cpu, MMU *mmu) {
     if (iCycles > 0) return iCycles;
     if (cpu->halted) return 4;
 
-    uint8_t opcode = mmuRead(mmu, cpu->pc++);
+    uint8_t opcode;
+    if (cpu->haltBug) {
+        cpu->haltBug = false;
+        opcode = mmuRead(mmu, cpu->pc); // don't increment PC
+    }
+    else
+        opcode = mmuRead(mmu, cpu->pc++);
+
     switch (opcode) {
         // LD r8, r8
         case 0x40: // LD B, B
@@ -1814,7 +1822,15 @@ int cpuStep(CPU *cpu, MMU *mmu) {
             return 4;
 
         case 0x76: // HALT
-            cpu->halted = true;
+            if (cpu->ime)
+                cpu->halted = true;
+            else {
+                uint8_t pending = mmuRead(mmu, 0xFF0F) & mmu->ie;
+                if (pending == 0)
+                    cpu->halted = true;
+                else
+                    cpu->haltBug = true; // don't halt!
+            }
             return 4;
 
         case 0x10: // STOP

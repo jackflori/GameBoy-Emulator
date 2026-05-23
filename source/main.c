@@ -4,6 +4,7 @@
 #include "cpu.h"
 #include "timer.h"
 #include "mmu.h"
+#include "ppu.h"
 
 int main(int argc, char *argv[]) {
     if (argc < 2) { // no rom was inputted
@@ -24,6 +25,9 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    PPU ppu;
+    ppuInit(&ppu);
+
     char saveFile[256];
     strncpy(saveFile, argv[1], sizeof(saveFile)-1);
     saveFile[sizeof(saveFile)-1] = '\0'; // 256 character ROM file essentially impossible, but defend against it
@@ -38,7 +42,7 @@ int main(int argc, char *argv[]) {
     while (true) { 
         int cycles = cpuStep(&cpu, &mmu); // retrieve, decode, and execute one instruction
         timerStep(&timer, &cpu, &mmu, cycles);
-        // ppuStep(&ppu, cycles);
+        ppuStep(&ppu, &mmu, cycles);
 
         saveTimer += cycles;
         if (hasBattery && saveTimer >= 3200000) {

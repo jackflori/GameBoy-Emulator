@@ -32,10 +32,8 @@ uint8_t mmuRead(MMU *mmu, uint16_t address) {
     if (address < 0xFEA0)
         return mmu->oam[address-0xFE00];
 
-    if (address < 0xFF00) {
-        fprintf(stderr, "Accessed prohibited memory\n");
+    if (address < 0xFF00)
         return 0xFF;
-    }
 
     if (address < 0xFF80)
         return mmu->io[address-0xFF00];
@@ -70,7 +68,7 @@ void mmuWrite(MMU *mmu, uint16_t address, uint8_t value) {
         mmu->oam[address-0xFE00] = value;
 
     else if (address < 0xFF00) 
-        fprintf(stderr, "Accessed prohibited memory\n");
+        return;
 
     else if (address < 0xFF80) {
         mmu->io[address-0xFF00] = value;
