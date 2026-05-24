@@ -1,14 +1,15 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
+#include <SDL.h>
 #include "cpu.h"
 #include "timer.h"
 #include "mmu.h"
 #include "ppu.h"
 
 int main(int argc, char *argv[]) {
-    if (argc < 2) { // no rom was inputted
-        fprintf(stderr, "Usage: %s <rom.gb>\n", argv[0]);
+    if (argc < 2) { 
+        fprintf(stderr, "Error: no ROM file provided\nUsage: %s <path/to/rom.gb>\n", argv[0]);
         return 1;
     }
 
@@ -28,6 +29,7 @@ int main(int argc, char *argv[]) {
     PPU ppu;
     ppuInit(&ppu);
 
+    // save file, if necessary
     char saveFile[256];
     strncpy(saveFile, argv[1], sizeof(saveFile)-1);
     saveFile[sizeof(saveFile)-1] = '\0'; // 256 character ROM file essentially impossible, but defend against it
@@ -38,19 +40,48 @@ int main(int argc, char *argv[]) {
     if (hasBattery)
         cartridgeLoadRAM(&mmu.cartridge, saveFile);
 
+    // SDL2 window
+    SDL_Init(SDL_INIT_VIDEO);
+    SDL_Window *window = SDL_CreateWindow("GameBoy Emulator", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 
+                                          160*3, 144*3, 0); // 3x scale
+    SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
+    SDL_Texture *texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, 160, 144);
+
+
+    int windowTimer = 0;
     int saveTimer = 0;
     while (true) { 
+        SDL_Event event;
+        while (SDL_PollEvent(&event))
+            if (event.type == SDL_QUIT) goto cleanup;
+
         int cycles = cpuStep(&cpu, &mmu); // retrieve, decode, and execute one instruction
         timerStep(&timer, &cpu, &mmu, cycles);
         ppuStep(&ppu, &mmu, cycles);
 
+        windowTimer += cycles;
+        if (windowTimer >= 70224) { // every frame
+            // push pixel data (framebuffer) to texture and update rendering on the window
+            SDL_UpdateTexture(texture, NULL, ppu.framebuffer, 160*sizeof(uint32_t));
+            SDL_RenderClear(renderer);
+            SDL_RenderCopy(renderer, texture, NULL, NULL);
+            SDL_RenderPresent(renderer);
+
+            windowTimer -= 70224;
+        }
+
         saveTimer += cycles;
         if (hasBattery && saveTimer >= 3200000) {
             cartridgeSaveRAM(&mmu.cartridge, saveFile);
-            saveTimer = 0;
+            saveTimer -= 3200000;
         }
     }
 
-    cartridgeFree(&mmu.cartridge);
-    return 0;
+    cleanup:
+        SDL_DestroyTexture(texture);
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        cartridgeFree(&mmu.cartridge);
+        return 0;
 }

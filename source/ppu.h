@@ -7,7 +7,7 @@
 typedef struct ppu PPU;
 
 struct ppu {
-    uint8_t framebuffer[144][160]; // 2-bit (0-3) color value for each pixel
+    uint32_t framebuffer[144][160]; // 2-bit (0-3) color value for each pixel
     int scanlineCounter; // cycles spent on current scanline
 };
 

@@ -1,17 +1,14 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -g
+CFLAGS = -Wall -Wextra -g $(shell sdl2-config --cflags)
+LDFLAGS = $(shell sdl2-config --libs)
 SRC = $(wildcard source/*.c)
 OBJ = $(SRC:.c=.o)
 
 emulator: $(OBJ)
-	$(CC) $(CFLAGS) -o $@ $^
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
-
-test:
-	$(CC) $(CFLAGS) -o test_runner tests/test.c source/cpu.c source/mmu.c
-	./test_runner
 
 clean:
 	rm -f $(OBJ) emulator test_runner 

@@ -1,6 +1,13 @@
 #include <string.h>
 #include "ppu.h"
 
+static const uint32_t colors[4] = {
+    0xFFFFFFFF, // white:      R=255 G=255 B=255 A=255
+    0xAAAAAAFF, // light gray: R=170 G=170 B=170 A=255
+    0x555555FF, // dark gray:  R=85  G=85  B=85  A=255
+    0x000000FF  // black:      R=0   G=0   B=0   A=255
+};
+
 void ppuInit(PPU *ppu) {
     memset(ppu->framebuffer, 0, sizeof(ppu->framebuffer));
     ppu->scanlineCounter = 0;
