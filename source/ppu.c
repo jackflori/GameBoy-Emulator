@@ -23,7 +23,7 @@ uint8_t getMode(MMU *mmu) {
 }
 
 void renderSprites(PPU *ppu, MMU *mmu) {
-
+    
 }
 
 void renderWindow(PPU *ppu, MMU *mmu) {

@@ -47,33 +47,34 @@ int main(int argc, char *argv[]) {
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     SDL_Texture *texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, 160, 144);
 
-    int windowTimer = 0;
     int saveTimer = 0;
-    while (true) { 
+    while (true) { // every frame
         SDL_Event event;
         while (SDL_PollEvent(&event))
             if (event.type == SDL_QUIT) goto cleanup;
 
-        int cycles = cpuStep(&cpu, &mmu); // retrieve, decode, and execute one instruction
-        timerStep(&timer, &cpu, &mmu, cycles);
-        ppuStep(&ppu, &mmu, cycles);
+        int cyclesToRun = 70224;
+        while (cyclesToRun > 0) { // every cpu instruction
+            int cycles = cpuStep(&cpu, &mmu);
+            timerStep(&timer, &cpu, &mmu, cycles);
+            ppuStep(&ppu, &mmu, cycles); 
 
-        windowTimer += cycles;
-        if (windowTimer >= 70224) { // every frame
-            // push pixel data (framebuffer) to texture and update rendering on the window
-            SDL_UpdateTexture(texture, NULL, ppu.framebuffer, 160*sizeof(uint32_t));
-            SDL_RenderClear(renderer);
-            SDL_RenderCopy(renderer, texture, NULL, NULL);
-            SDL_RenderPresent(renderer);
+            saveTimer += cycles;
+            if (hasBattery && saveTimer >= 3200000) {
+                cartridgeSaveRAM(&mmu.cartridge, saveFile);
+                saveTimer -= 3200000;
+            }
 
-            windowTimer -= 70224;
+            cyclesToRun -= cycles;
         }
 
-        saveTimer += cycles;
-        if (hasBattery && saveTimer >= 3200000) {
-            cartridgeSaveRAM(&mmu.cartridge, saveFile);
-            saveTimer -= 3200000;
-        }
+        // push pixel data (framebuffer) to texture and update rendering on the window
+        SDL_UpdateTexture(texture, NULL, ppu.framebuffer, 160*sizeof(uint32_t));
+        SDL_RenderClear(renderer);
+        SDL_RenderCopy(renderer, texture, NULL, NULL);
+        SDL_RenderPresent(renderer);
+
+        SDL_Delay(15); // cap at ~60 fps
     }
 
     cleanup:
