@@ -27,7 +27,7 @@ void cpuInit(CPU *cpu) {
 }
 
 int handleInterrupts(CPU *cpu, MMU *mmu) {
-    uint8_t pending = mmuRead(mmu, 0xFF0F) & mmu->ie;
+    uint8_t pending = mmu->io[0x0F] & mmu->ie;
     if (pending == 0) return 0;
 
     cpu->halted = false;      // wake from halt whenever anything is pending...
@@ -37,7 +37,7 @@ int handleInterrupts(CPU *cpu, MMU *mmu) {
     for (int i = 0; i < 5; i++) {
         if ((pending & (1 << i)) > 0) {
             cpu->ime = false;
-            mmuWrite(mmu, 0xFF0F, mmuRead(mmu, 0xFF0F) & ~(1 << i)); // clear bit from interrupt flag
+            mmu->io[0x0F] &= ~(1 << i); // clear bit from interrupt flag
             mmuWrite(mmu, --cpu->sp, (cpu->pc >> 8) & 0xFF);
             mmuWrite(mmu, --cpu->sp, cpu->pc & 0xFF);
             uint16_t vectors[] = {0x0040, 0x0048, 0x0050, 0x0058, 0x0060};

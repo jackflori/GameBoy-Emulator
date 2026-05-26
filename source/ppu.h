@@ -15,5 +15,9 @@ void ppuInit(PPU *ppu);
 void setMode(MMU *mmu, uint8_t mode);
 uint8_t getMode(MMU *mmu);
 void ppuStep(PPU *ppu, MMU *mmu, int cycles);
+void renderScanline(PPU *ppu, MMU *mmu);
+void renderBackground(PPU *ppu, MMU *mmu);
+void renderWindow(PPU *ppu, MMU *mmu);
+void renderSprites(PPU *ppu, MMU *mmu);
 
 #endif

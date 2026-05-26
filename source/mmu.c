@@ -6,6 +6,15 @@
 void mmuInit(MMU *mmu, Timer *timer) {
     memset(mmu, 0, sizeof(MMU));  // zero-initialize all addresses
 
+    // post-boot values
+    mmu->io[0x00] = 0xFF; // joypad - no buttons pressed
+    mmu->io[0x40] = 0x91; // LCDC
+    mmu->io[0x41] = 0x85; // STAT
+    mmu->io[0x47] = 0xFC; // BGP
+    mmu->io[0x48] = 0xFF; // OBP0
+    mmu->io[0x49] = 0xFF; // OBP1
+    mmu->io[0x0F] = 0xE1; // IF
+
     mmu->timer = timer;
 }
 

@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 #include "ppu.h"
 
@@ -21,6 +22,126 @@ uint8_t getMode(MMU *mmu) {
     return mmu->io[0x41] & 0x03;
 }
 
+void renderSprites(PPU *ppu, MMU *mmu) {
+
+}
+
+void renderWindow(PPU *ppu, MMU *mmu) {
+    uint8_t lcdc = mmu->io[0x40];
+    if ((lcdc & 0x20) == 0) return; // window disabled 
+
+    uint8_t ly = mmu->io[0x44];
+    signed int wx = mmu->io[0x4B] - 7; // signed int to avoid wraparound
+    signed int wy = mmu->io[0x4A];     // signed int for consistency
+
+    if (ly < wy) return; // window not visible at this row
+
+    uint16_t tileMapBase;
+    if ((lcdc & 0x40) == 0) 
+        tileMapBase = 0x1800;
+    else 
+        tileMapBase = 0x1C00;
+    
+    uint16_t tileDataBase;
+    bool sign;
+    if ((lcdc & 0x10) == 0) {
+        tileDataBase = 0x1000;
+        sign = true;
+    }
+    else {
+        tileDataBase = 0x0000;
+        sign = false;
+    }
+
+    uint8_t bgp = mmu->io[0x47];
+
+    for (int x = 0; x < 160; x++) { // for every pixel...
+        if (x < wx) continue; // window not visible at this column
+
+        int winX = x - wx;
+        int winY = ly - wy;
+
+        int tileX = winX / 8;
+        int tileY = winY / 8;
+        int tileIndex;
+        if (sign)
+            tileIndex = (int8_t)mmu->vram[tileMapBase + tileY*32 + tileX];
+        else
+            tileIndex = mmu->vram[tileMapBase + tileY*32 + tileX];
+        
+        int rowInTile = winY % 8;
+        int tileDataAddress = tileDataBase + tileIndex*16 + rowInTile*2;
+
+        uint8_t byte0 = mmu->vram[tileDataAddress];
+        uint8_t byte1 = mmu->vram[tileDataAddress+1];
+        int bit = 7 - (winX % 8);
+        int colorIndex = (((byte1 >> bit) & 0x1) << 1) | ((byte0 >> bit) & 0x1);
+
+        int shade = (bgp >> colorIndex*2) & 0x03;
+
+        ppu->framebuffer[ly][x] = colors[shade];
+    }
+}
+
+void renderBackground(PPU *ppu, MMU *mmu) {
+    uint8_t lcdc = mmu->io[0x40];
+    if ((lcdc & 0x01) == 0) return; // background disabled
+
+    uint8_t ly = mmu->io[0x44];
+    uint8_t scx = mmu->io[0x43];
+    uint8_t scy = mmu->io[0x42];
+
+    uint16_t tileMapBase;
+    if ((lcdc & 0x08) == 0) 
+        tileMapBase = 0x1800;
+    else 
+        tileMapBase = 0x1C00;
+
+    uint16_t tileDataBase;
+    bool sign;
+    if ((lcdc & 0x10) == 0) {
+        tileDataBase = 0x1000;
+        sign = true;
+    }
+    else {
+        tileDataBase = 0x0000;
+        sign = false;
+    }
+
+    uint8_t bgp = mmu->io[0x47];
+
+    for (int x = 0; x < 160; x++) { // for every pixel...
+        int bgX = (scx + x) % 256;
+        int bgY = (scy + ly) % 256;
+
+        int tileX = bgX / 8;
+        int tileY = bgY / 8;
+        int tileIndex;
+        if (sign)
+            tileIndex = (int8_t)mmu->vram[tileMapBase + tileY*32 + tileX];
+        else
+            tileIndex = mmu->vram[tileMapBase + tileY*32 + tileX];
+
+        int rowInTile = bgY % 8;
+        int tileDataAddress = tileDataBase + tileIndex*16 + rowInTile*2;
+
+        uint8_t byte0 = mmu->vram[tileDataAddress];
+        uint8_t byte1 = mmu->vram[tileDataAddress+1];
+        int bit = 7 - (bgX % 8);
+        int colorIndex = (((byte1 >> bit) & 0x1) << 1) | ((byte0 >> bit) & 0x1);
+
+        int shade = (bgp >> colorIndex*2) & 0x03;
+
+        ppu->framebuffer[ly][x] = colors[shade];
+    }
+}
+
+void renderScanline(PPU *ppu, MMU *mmu) {
+    renderBackground(ppu, mmu);
+    renderWindow(ppu, mmu);
+    renderSprites(ppu, mmu);
+}
+
 void ppuStep(PPU *ppu, MMU *mmu, int cycles) {
     if ((mmu->io[0x40] & 0x80) == 0) return; // LCD/PPU is off
 
@@ -33,8 +154,12 @@ void ppuStep(PPU *ppu, MMU *mmu, int cycles) {
             setMode(mmu, 2); // OAM scan
         else if (ppu->scanlineCounter < 252) 
             setMode(mmu, 3); // drawing
-        else 
+        else {
+            if (getMode(mmu) != 0) {
+                renderScanline(ppu, mmu); // on transition into HBlank
+            }
             setMode(mmu, 0); // HBlank
+        }
     }
     else 
         setMode(mmu, 1); // VBlank
