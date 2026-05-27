@@ -81,13 +81,19 @@ void mmuWrite(MMU *mmu, uint16_t address, uint8_t value) {
 
     else if (address < 0xFF80) {
         mmu->io[address-0xFF00] = value;
-        if (address == 0xFF02 && value == 0x81) {
+        if (address == 0xFF02 && value == 0x81) { // blargg tests' output
             printf("%c", mmu->io[0x01]);
             fflush(stdout);
         }
         if (address == 0xFF04) { // write to DIV causes reset
             mmu->timer->divCounter = 0;
             mmu->io[0x04] = 0;
+        }
+        if (address == 0xFF46) { // DMA transfer (copy sprite data into OAM)
+            uint16_t source = value << 8;
+            for (int i = 0; i < 160; i++) {
+                mmu->oam[i] = mmuRead(mmu, source+i);
+            }
         }
     }
 

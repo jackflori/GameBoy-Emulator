@@ -23,7 +23,71 @@ uint8_t getMode(MMU *mmu) {
 }
 
 void renderSprites(PPU *ppu, MMU *mmu) {
-    
+    uint8_t lcdc = mmu->io[0x40];
+    if ((lcdc & 0x02) == 0) return; // sprites disabled 
+
+    uint8_t ly = mmu->io[0x44];
+
+    int spriteHeight; // sprites can be either 8x8 or 8x16
+    if ((lcdc & 0x04) == 0) 
+        spriteHeight = 8;
+    else
+        spriteHeight = 16;
+
+    int spriteCount = 0;
+    for (int sprite = 0; sprite < 40; sprite++) { // 40 possible sprites
+        // each sprite's data contained in 4 bytes
+        signed int spriteY = mmu->oam[sprite*4 + 0] - 16; // signed int to avoid wraparound
+        signed int spriteX = mmu->oam[sprite*4 + 1] - 8;  // signed int to avoid wraparound
+        uint8_t tileIndex = mmu->oam[sprite*4 + 2];
+        uint8_t flags = mmu->oam[sprite*4 + 3];
+        
+        if (ly < spriteY || ly >= spriteY + spriteHeight) continue; // sprite not visible on this scanline
+        
+        spriteCount++;
+        if (spriteCount > 10) break; // only first ten visible sprites can be displayed per scanline (hardware limitation)
+
+        bool bgPriority;
+        if ((flags & 0x80) > 0)
+            bgPriority = true;
+        else
+            bgPriority = false;
+
+        uint8_t sPalette;
+        if ((flags & 0x10) == 0)
+            sPalette = mmu->io[0x48];
+        else
+            sPalette = mmu->io[0x49];
+
+        int row = ly - spriteY;
+        if ((flags & 0x40) > 0) // sprite is vertically mirrored
+            row = spriteHeight - 1 - row;
+
+        if (spriteHeight == 16)
+            tileIndex &= 0xFE; // make sure tileIndex points to top tile
+
+        int tileDataAddress = tileIndex*16 + row*2;
+        uint8_t byte0 = mmu->vram[tileDataAddress];
+        uint8_t byte1 = mmu->vram[tileDataAddress + 1];
+
+        for (int x = 0; x < 8; x++) { // for every pixel...
+            int bit = 7 - x;
+            if ((flags & 0x20) > 0) // sprite is horizontally mirrored
+                bit = x;
+            
+            int colorIndex = (((byte1 >> bit) & 0x1) << 1) | ((byte0 >> bit) & 0x1);
+            if (colorIndex == 0) continue; // transparent
+
+            int screenX = spriteX + x;
+            if (screenX < 0 || screenX >= 160) continue; // sprite goes off the left/right of the screen
+
+            if (bgPriority && ppu->framebuffer[ly][screenX] != colors[0]) continue; // bg/window color indices 1-3 are drawn over this sprite
+
+            int shade = (sPalette >> colorIndex*2) & 0x03;
+
+            ppu->framebuffer[ly][screenX] = colors[shade];
+        }
+    }
 }
 
 void renderWindow(PPU *ppu, MMU *mmu) {
@@ -53,7 +117,7 @@ void renderWindow(PPU *ppu, MMU *mmu) {
         sign = false;
     }
 
-    uint8_t bgp = mmu->io[0x47];
+    uint8_t bgPalette = mmu->io[0x47];
 
     for (int x = 0; x < 160; x++) { // for every pixel...
         if (x < wx) continue; // window not visible at this column
@@ -77,7 +141,7 @@ void renderWindow(PPU *ppu, MMU *mmu) {
         int bit = 7 - (winX % 8);
         int colorIndex = (((byte1 >> bit) & 0x1) << 1) | ((byte0 >> bit) & 0x1);
 
-        int shade = (bgp >> colorIndex*2) & 0x03;
+        int shade = (bgPalette >> colorIndex*2) & 0x03;
 
         ppu->framebuffer[ly][x] = colors[shade];
     }
@@ -108,7 +172,7 @@ void renderBackground(PPU *ppu, MMU *mmu) {
         sign = false;
     }
 
-    uint8_t bgp = mmu->io[0x47];
+    uint8_t bgPalette = mmu->io[0x47];
 
     for (int x = 0; x < 160; x++) { // for every pixel...
         int bgX = (scx + x) % 256;
@@ -130,7 +194,7 @@ void renderBackground(PPU *ppu, MMU *mmu) {
         int bit = 7 - (bgX % 8);
         int colorIndex = (((byte1 >> bit) & 0x1) << 1) | ((byte0 >> bit) & 0x1);
 
-        int shade = (bgp >> colorIndex*2) & 0x03;
+        int shade = (bgPalette >> colorIndex*2) & 0x03;
 
         ppu->framebuffer[ly][x] = colors[shade];
     }
