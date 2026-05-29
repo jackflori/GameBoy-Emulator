@@ -7,6 +7,7 @@
 
 typedef struct mmu MMU;
 typedef struct timer Timer;
+typedef struct joypad Joypad;
 
 struct mmu {
     uint8_t vram[0x2000];  // video RAM (graphics memory)
@@ -18,9 +19,10 @@ struct mmu {
 
     Cartridge cartridge;
     Timer *timer; // back-pointer for register side effects
+    Joypad *joypad; // back-pointer for reading joystick status
 };
 
-void mmuInit(MMU *mmu, Timer *timer); 
+void mmuInit(MMU *mmu, Timer *timer, Joypad *joypad); 
 bool mmuLoadRom(MMU *mmu, const char *file);
 uint8_t mmuRead(MMU *mmu, uint16_t address);
 void mmuWrite(MMU *mmu, uint16_t address, uint8_t value);

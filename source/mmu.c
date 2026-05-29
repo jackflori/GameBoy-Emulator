@@ -2,8 +2,9 @@
 #include <string.h>
 #include "mmu.h"
 #include "timer.h"
+#include "joypad.h"
 
-void mmuInit(MMU *mmu, Timer *timer) {
+void mmuInit(MMU *mmu, Timer *timer, Joypad *joypad) {
     memset(mmu, 0, sizeof(MMU));  // zero-initialize all addresses
 
     // post-boot values
@@ -16,6 +17,7 @@ void mmuInit(MMU *mmu, Timer *timer) {
     mmu->io[0x0F] = 0xE1; // IF
 
     mmu->timer = timer;
+    mmu->joypad = joypad;
 }
 
 bool mmuLoadRom(MMU *mmu, const char *file) {
@@ -44,8 +46,12 @@ uint8_t mmuRead(MMU *mmu, uint16_t address) {
     if (address < 0xFF00)
         return 0xFF;
 
-    if (address < 0xFF80)
+    if (address < 0xFF80) {
+        if (address == 0xFF00)
+            return joypadRead(mmu->joypad, mmu->io[0x00]);
+
         return mmu->io[address-0xFF00];
+    }
 
     if (address < 0xFFFF)
         return mmu->hram[address-0xFF80];

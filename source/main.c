@@ -6,6 +6,7 @@
 #include "timer.h"
 #include "mmu.h"
 #include "ppu.h"
+#include "joypad.h"
 
 int main(int argc, char *argv[]) {
     if (argc < 2) { 
@@ -19,8 +20,11 @@ int main(int argc, char *argv[]) {
     Timer timer;
     timerInit(&timer);
 
+    Joypad joypad;
+    joypadInit(&joypad);
+
     MMU mmu;
-    mmuInit(&mmu, &timer);
+    mmuInit(&mmu, &timer, &joypad);
     if (!mmuLoadRom(&mmu, argv[1])) {
         fprintf(stderr, "Failed to load ROM\n");
         return 1;
@@ -50,8 +54,18 @@ int main(int argc, char *argv[]) {
     int saveTimer = 0;
     while (true) { // every frame
         SDL_Event event;
-        while (SDL_PollEvent(&event))
-            if (event.type == SDL_QUIT) goto cleanup;
+        while (SDL_PollEvent(&event)){
+            switch(event.type) {
+                case SDL_QUIT:
+                    goto cleanup;
+                case SDL_KEYDOWN:
+                    keyDown(&joypad, event.key.keysym.sym);
+                    break;
+                case SDL_KEYUP:
+                    keyUp(&joypad, event.key.keysym.sym);
+                    break;
+            }
+        }
 
         int cyclesToRun = 70224;
         while (cyclesToRun > 0) { // every cpu instruction
