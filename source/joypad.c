@@ -18,27 +18,27 @@ void keyDown(Joypad *joypad, SDL_Keycode key) {
         case SDLK_RETURN:
             joypad->start = 0;
             break;
-        case SDLK_RSHIFT:
+        case SDLK_BACKSPACE:
             joypad->select = 0;
             break;
 
-        case SDLK_p:
+        case SDLK_x:
             joypad->a = 0;
             break;
-        case SDLK_l:
+        case SDLK_z:
             joypad->b = 0;
             break;
 
-        case SDLK_w:
+        case SDLK_UP:
             joypad->up = 0;
             break;
-        case SDLK_s:
+        case SDLK_DOWN:
             joypad->down = 0;
             break;
-        case SDLK_a:
+        case SDLK_LEFT:
             joypad->left = 0;
             break;
-        case SDLK_d:
+        case SDLK_RIGHT:
             joypad->right = 0;
             break;
     }
@@ -49,27 +49,27 @@ void keyUp(Joypad *joypad, SDL_Keycode key) {
         case SDLK_RETURN:
             joypad->start = 1;
             break;
-        case SDLK_LSHIFT:
+        case SDLK_BACKSPACE:
             joypad->select = 1;
             break;
 
-        case SDLK_p:
+        case SDLK_x:
             joypad->a = 1;
             break;
-        case SDLK_l:
+        case SDLK_z:
             joypad->b = 1;
             break;
 
-        case SDLK_w:
+        case SDLK_UP:
             joypad->up = 1;
             break;
-        case SDLK_s:
+        case SDLK_DOWN:
             joypad->down = 1;
             break;
-        case SDLK_a:
+        case SDLK_LEFT:
             joypad->left = 1;
             break;
-        case SDLK_d:
+        case SDLK_RIGHT:
             joypad->right = 1;
             break;
     }

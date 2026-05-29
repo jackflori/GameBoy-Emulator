@@ -47,7 +47,7 @@ int main(int argc, char *argv[]) {
     // SDL2 window
     SDL_Init(SDL_INIT_VIDEO);
     SDL_Window *window = SDL_CreateWindow("GameBoy Emulator", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 
-                                          160*3, 144*3, 0); // 3x scale
+                                          160*3, 144*3, SDL_WINDOW_RESIZABLE); // 3x scale
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     SDL_Texture *texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, 160, 144);
 
@@ -82,13 +82,32 @@ int main(int argc, char *argv[]) {
             cyclesToRun -= cycles;
         }
 
-        // push pixel data (framebuffer) to texture and update rendering on the window
+        // push pixel data (framebuffer) to texture and clear rendering on the window
         SDL_UpdateTexture(texture, NULL, ppu.framebuffer, 160*sizeof(uint32_t));
         SDL_RenderClear(renderer);
-        SDL_RenderCopy(renderer, texture, NULL, NULL);
+
+        // calculate letterboxed rect to preserve gameboy's aspect ratio
+        int windowW;
+        int windowH;
+        SDL_GetWindowSize(window, &windowW, &windowH);
+        float scaleX = (float)windowW / 160;
+        float scaleY = (float)windowH / 144;
+        float scale;
+        if (scaleX < scaleY)
+            scale = scaleX;
+        else
+            scale = scaleY;
+        SDL_Rect dst;
+        dst.w = (int)(160 * scale);
+        dst.h = (int)(144 * scale);
+        dst.x = (windowW - dst.w) / 2;
+        dst.y = (windowH - dst.h) / 2;
+
+        // update rendering on the window
+        SDL_RenderCopy(renderer, texture, NULL, &dst);
         SDL_RenderPresent(renderer);
 
-        SDL_Delay(15); // cap at ~60 fps
+        SDL_Delay(14); // cap at ~60 fps
     }
 
     cleanup:

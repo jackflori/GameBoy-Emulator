@@ -16,6 +16,21 @@ void ppuInit(PPU *ppu) {
 
 void setMode(MMU *mmu, uint8_t mode) {
     mmu->io[0x41] = (mmu->io[0x41] & 0xFC) | mode;
+
+    switch (mode) {
+        case 0:
+            if ((mmu->io[0x41] & 0x08) > 0) 
+                mmu->io[0x0F] |= 0x02;
+            break;
+        case 1:
+            if ((mmu->io[0x41] & 0x10) > 0) 
+                mmu->io[0x0F] |= 0x02;
+            break;
+        case 2:
+            if ((mmu->io[0x41] & 0x20) > 0) 
+                mmu->io[0x0F] |= 0x02;
+            break;
+    }
 }
 
 uint8_t getMode(MMU *mmu) {
@@ -231,6 +246,15 @@ void ppuStep(PPU *ppu, MMU *mmu, int cycles) {
     if (ppu->scanlineCounter >= 456) { // scanline complete, move down
         ppu->scanlineCounter -= 456;
         ly++;
+
+        // LYC coincidence
+        if (ly == mmu->io[0x45]) {
+            mmu->io[0x41] |= 0x04;
+            if ((mmu->io[0x41] & 0x40))
+                mmu->io[0x0F] |= 0x02;
+        }
+        else
+            mmu->io[0x41] &= ~0x04;
 
         if (ly == 144) // past visible region, request VBlank interrupt
             mmu->io[0x0F] |= 0x01;
