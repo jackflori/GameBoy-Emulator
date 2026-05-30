@@ -11,4 +11,4 @@ emulator: $(OBJ)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJ) emulator test_runner 
+	rm -f $(OBJ) emulator 
