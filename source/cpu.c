@@ -1916,7 +1916,8 @@ int cpuStep(CPU *cpu, MMU *mmu) {
             if (!(cpu->f & N_FLAG)) {
                 if ((cpu->f & C_FLAG) || cpu->a > 0x99) { cpu->a += 0x60; cpu->f |= C_FLAG; }
                 if ((cpu->f & H_FLAG) || (cpu->a & 0x0F) > 0x09) cpu->a += 0x06;
-            } else {
+            } 
+            else {
                 if (cpu->f & C_FLAG) cpu->a -= 0x60;
                 if (cpu->f & H_FLAG) cpu->a -= 0x06;
             }
