@@ -82,4 +82,4 @@ This project was built with the assistance of AI tools for conceptual guidance (
 ### What I'd Do Differently
 - Start with a GameBoy struct wrapping all components instead of passing individual pointers everywhere
 - Implement a pixel FIFO renderer instead of scanline-based for better mid-scanline accuracy (some games rely on this, such as Donkey Kong)
-- Write more targeted unit tests per component rather than relying solely on test ROMs
+- Write more targeted unit tests for each component rather than relying solely on test ROMs
