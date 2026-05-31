@@ -1,6 +1,6 @@
 # Game Boy Emulator
 
-A Game Boy (DMG) emulator written in C, capable of playing commercial Game Boy games.
+A Game Boy (DMG-01) emulator written in C, capable of playing commercial Game Boy games.
 
 ![Gameplay](screenshots/gameplay.gif)
 
