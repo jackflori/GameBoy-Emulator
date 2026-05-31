@@ -53,6 +53,7 @@ My system is structured around the major Game Boy hardware components:
 - **MMU** (`mmu.c`) — Memory management unit handling the full 16-bit address space, I/O register side effects, and OAM DMA transfers
 - **Cartridge** (`cartridge.c`) — MBC1 and MBC3 support with battery-backed RAM saves for applicable games via .sav files
 - **Timer** (`timer.c`) — DIV and TIMA timer registers with correct overflow behavior
+- **Controls** (`joypad.c`) — Keyboard input mapped to Game Boy buttons
 - **SDL2** — Library used for display rendering, keyboard event handling, and frame timing (capped at ~60 FPS). Includes resizable window and fullscreen support with Game Boy aspect ratio preservation
 
 ## Limitations
